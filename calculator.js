@@ -30,11 +30,12 @@ function calculate(){
  const factor=d.experience*d.quality*formatFactor;
  const meetings=Math.max(1,Math.ceil(d.count/factor-1e-10));
  const sessions=meetings*share;
- const paid=meetings*d.duration/60;
- const prep=meetings*d.prep/60;
+ const paid=d.count*d.duration/60;
+ const prep=d.count*d.prep/60;
  const total=paid+prep+d.admin;
  const learning=d.superHours*d.superRate+d.study/12+d.peer,fixed=learning+d.rent+d.tax+d.ads+d.subs+d.net+d.other;
- const targetIncome=d.mode==='month'?d.income:d.hour*total*share;
+ const projectedHours=meetings*(d.duration+d.prep)/60+d.admin;
+ const targetIncome=d.mode==='month'?d.income:d.hour*projectedHours*share;
  const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.format==='office'?d.travel:0;
  const netPerSession=(fixed+targetIncome)/sessions;
  const base=Math.ceil((netPerSession+travel)/keep-1e-9);
@@ -70,9 +71,9 @@ function refresh(){
  if($('hours')){
   const hours=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ч';
   $('paidHours').value=r.paid.toLocaleString('ru-RU',{maximumFractionDigits:2});
-  $('hours').innerHTML=row('Часы консультаций с учётом коэффициентов',r.meetings+' × '+data.duration.toLocaleString('ru-RU')+' мин ÷ 60 ≈ '+hours(r.paid))+row('Неоплачиваемая работа',hours(r.prep+data.admin))+
+  $('hours').innerHTML=row('Часы консультаций по базовой загрузке',data.count+' × '+data.duration.toLocaleString('ru-RU')+' мин ÷ 60 ≈ '+hours(r.paid))+row('Неоплачиваемая работа',hours(r.prep+data.admin))+
    row('Всего за рабочий месяц',hours(r.total))+row('Доля неоплачиваемого времени',fmt(100*(1-r.paid/r.total))+'%')+
-   row('Встреч за год',(r.meetings*data.months).toLocaleString('ru-RU'));
+   row('Встреч за год',(data.count*data.months).toLocaleString('ru-RU'));
  }
 }
 function valid(){const input=$('panel').querySelector('input:invalid');if(input)input.reportValidity();return !input}
