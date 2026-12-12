@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Цена консультации · Месячный план</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f6f1;color:#203e35;font:16px/1.5 "Segoe UI",sans-serif}header,main,footer{max-width:1180px;margin:auto;padding:22px 5%}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ced6cd}.brand{font: bold 24px Georgia}.mark{color:#bd653e}button,input,select{font:inherit}button{border:1px solid #b9c6bb;border-radius:8px;padding:9px 17px;background:transparent;color:inherit;cursor:pointer}button.active,.primary{background:#234b3f;color:white}header button{font-size:14px}.hero{position:relative;overflow:hidden;background:#dfe9da;padding:34px 38px;border-radius:20px;margin:6px 0 24px}.hero:after{content:"";position:absolute;right:-50px;top:-110px;width:360px;height:360px;border-radius:50%;background:repeating-radial-gradient(ellipse at center,transparent 0 12px,#8ba68b66 13px 14px);transform:scaleX(.8) rotate(25deg);pointer-events:none}.hero>*{position:relative;z-index:1}h1,h2,.amount{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(36px,5vw,62px);line-height:1.04;margin:0 0 15px;letter-spacing:-.045em}.hero p{margin:0;max-width:540px}.layout{display:grid;grid-template-columns:1.6fr 1fr;gap:22px;align-items:start}.card,aside{background:white;border:1px solid #d8ddd4;border-radius:16px;padding:25px}aside{background:#234b3f;color:white;position:sticky;top:16px}aside p{color:#d0e0d4}.amount{font-size:clamp(30px,3vw,45px);line-height:1.2;margin:15px 0}.row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #80978855}.row b{text-align:right}nav{display:flex;flex-wrap:wrap;gap:5px}nav button{border:0;background:#f0f3ed;font-size:14px;padding:7px 11px}h2{font-size:30px;line-height:1.2;margin:24px 0 16px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;font-size:14px}input:not([type=checkbox]),select{display:block;width:100%;margin-top:5px;border:1px solid #b9c7bc;background:#fafbf8;color:#203e35;padding:10px;border-radius:7px}input:invalid{border-color:#ad4428}details{margin:18px 0}summary{cursor:pointer;margin-bottom:12px}.actions{margin-top:22px;display:flex;flex-wrap:wrap;gap:8px}footer{color:#57685f;font-size:14px}.warn{color:#973f27}small{color:inherit}@media(max-width:740px){.layout{grid-template-columns:1fr}.hero{padding:26px}.hero:after{opacity:.3}.fields{grid-template-columns:1fr}header,main,footer{padding:14px}.card,aside{padding:20px}header button{padding:7px}.brand{font-size:21px}}@media print{header,nav,.actions,footer label{display:none}.layout{display:block}aside{position:static;background:white;color:black}.hero{background:white}button{display:none}}
+.fields > label{display:flex;flex-direction:column;justify-content:flex-end}
+.breakdown{border-top:1px solid #d8ddd4;padding-top:16px;margin-bottom:0}
+.breakdown summary{font-weight:600}
+@media print{.tariff-inputs{display:none}}
+@media print{.breakdown section,.breakdown p{break-inside:avoid}.breakdown h3,.breakdown summary{break-after:avoid-page}}
+@media print{
+  @page{margin:14mm}
+  main,footer{max-width:none;padding:0}
+  .card{border:0;padding:0}
+  #details > section,#result,.hero,.row{break-inside:avoid;page-break-inside:avoid}
+  h1,h2{break-after:avoid-page}
+  #result{margin-top:16px;padding:16px}
+  #result p{color:inherit}
+  #result .row{padding:5px 0}
+}
+header{background:transparent;padding-top:0;padding-bottom:0}
+.brand-logo{display:block;width:405px;max-width:100%;height:auto;filter:url(#logo-background) grayscale(1);mix-blend-mode:multiply;mask-image:linear-gradient(to right,rgba(0,0,0,.64) 18%,black 18%)}
+.card,.fields label{min-width:0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 6px;border-bottom:1px solid #d8ddd4}
+th:first-child,td:first-child{text-align:left}
+.planned{background:#dfe9da;font-weight:700}
+.row b{flex-shrink:0;max-width:53%}
+@media(max-width:740px){aside{position:static}table{font-size:13px}th,td{padding:8px 3px}}
+@media print{.scroll{overflow:visible}tr{break-inside:avoid}}
+</style><header><svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="logo-background" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope="1.05372"/><feFuncG type="linear" slope="1.05372"/><feFuncB type="linear" slope="1.01594"/></feComponentTransfer></filter></svg><img class="brand-logo" src="marina-korsakova.png?v=3" width="405" height="103" alt="Марина Корсакова. Финансовые инструменты для бизнеса"></header>
+<main><section class="hero"><h1>Калькулятор стоимости<br>консультации</h1><p id="intro">Планируйте загрузку на месяц и рассчитывайте цену встречи с учётом отпуска и желаемого дохода за весь год.</p></section><div class="layout"><section class="card"><nav id="steps"></nav><div id="panel"></div></section><aside aria-live="polite" id="result"></aside></div></main><footer><label><input type="checkbox" id="save"> Сохранять мои параметры в этом браузере</label><p>Расчёт служит ориентиром. Фактический доход зависит от загрузки и расходов практики.</p></footer><script src="calculator.js"></script></html>
