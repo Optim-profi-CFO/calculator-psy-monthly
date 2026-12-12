@@ -38,7 +38,54 @@ function calculate(){
  const variable=sessions*base*(1-keep);
  const minimum=fixed===0?0:Math.ceil(fixed/(share*contribution)-1e-10);
  const revenue=sessions*base;
- return {paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
+ return {paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed,
+  sessions,targetIncome,keep,netPerSession,contribution};
+}
+function explainCalculations(r,d){
+ const n=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:6});
+ const rub=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+ const line=(title,formula)=>'<p><strong>'+title+'</strong><br>'+formula+'</p>';
+ const group=(title,...items)=>'<section><h3>'+title+'</h3>'+items.join('')+'</section>';
+ const unpaid=r.prep+d.admin;
+ const supervision=d.superHours*d.superRate;
+ const training=d.study/12;
+ const platform=r.revenue*d.fee/100;
+ const bank=(r.revenue-platform)*d.bank/100;
+ const goal=d.mode==='month'
+  ? 'Вы указали '+rub(d.income)+' в месяц. Время работы влияет на загрузку. Цена зависит от числа встреч, расходов и заданного дохода.'
+  : rub(d.hour)+' за час × '+n(r.total)+' ч × '+n(d.months)+' мес. ÷ 12 ≈ '+rub(r.targetIncome)+' в среднем за месяц. Учитываем все часы работы.';
+ const minimum=r.fixed===0
+  ? 'Постоянных расходов нет. Для их покрытия требуется 0 встреч.'
+  : 'Годовые постоянные расходы делим на число рабочих месяцев и сумму после комиссий за одну встречу.<br>'+
+    rub(r.fixed*12)+' ÷ '+n(d.months)+' ÷ '+n(r.contribution)+' ≈ '+n(r.fixed*12/d.months/r.contribution)+
+    '. Округляем вверх до целого числа встреч в рабочем месяце — '+r.minimum+'.';
+ return '<p>Загрузка показана за рабочий месяц. Выручка, расходы и доход усреднены за 12 месяцев, включая перерывы. Промежуточные значения в пояснениях округлены для чтения.</p>'+
+  group('Встречи и рабочее время',
+   line('Количество сессий',n(d.count)+' в рабочий месяц × '+n(d.months)+' мес. = '+n(d.count*d.months)+' за год. В среднем за календарный месяц — '+n(d.count*d.months)+' ÷ 12 ≈ '+n(r.sessions)+'.'),
+   line('Часы консультаций',n(d.count)+' × '+n(d.duration)+' мин ÷ 60 ≈ '+n(r.paid)+' ч'),
+   line('Подготовка и заметки',n(d.count)+' × '+n(d.prep)+' мин ÷ 60 ≈ '+n(r.prep)+' ч'),
+   line('Неоплачиваемая работа',n(r.prep)+' ч подготовки + '+n(d.admin)+' ч администрирования ≈ '+n(unpaid)+' ч'),
+   line('Всего за рабочий месяц',n(r.paid)+' + '+n(unpaid)+' ≈ '+n(r.total)+' ч'),
+   line('Доля неоплачиваемой работы',n(unpaid)+' ÷ '+n(r.total)+' × 100 ≈ '+fmt(unpaid/r.total*100)+'%'))+
+  group('Постоянные расходы в месяц',
+   line('Супервизия',n(d.superHours)+' ч × '+rub(d.superRate)+' = '+rub(supervision)),
+   line('Обучение',rub(d.study)+' за год ÷ 12 ≈ '+rub(training)),
+   line('Сумма постоянных расходов','Аренда + налоги и бухгалтерия + супервизия + интервизии + обучение + продвижение + подписки + связь + прочие расходы.<br>'+
+    [d.rent,d.tax,supervision,d.peer,training,d.ads,d.subs,d.net,d.other].map(n).join(' + ')+' ≈ '+rub(r.fixed)))+
+  group('Рекомендуемая цена сессии',
+   line('Желаемый доход',goal),
+   line('Сколько нужно получить за встречу после комиссий','(Постоянные расходы + желаемый доход) ÷ среднее число встреч в месяц.<br>('+n(r.fixed)+' + '+n(r.targetIncome)+') ÷ '+n(r.sessions)+' ≈ '+rub(r.netPerSession)),
+   line('Доля выручки после комиссий','(1 − '+n(d.fee)+' / 100) × (1 − '+n(d.bank)+' / 100) = '+n(r.keep*100)+'%'),
+   line('Цена для достижения цели',n(r.netPerSession)+' ÷ '+n(r.keep)+' ≈ '+rub(r.netPerSession/r.keep)+'. Округляем вверх до целого рубля и используем эту цену в расчётах — '+money(r.base)+'.'))+
+  group('Выручка и чистый доход',
+   line('Выручка в месяц',money(r.base)+' × '+n(r.sessions)+' ≈ '+rub(r.revenue)),
+   line('Комиссия платформы',rub(r.revenue)+' × '+n(d.fee)+'% ≈ '+rub(platform)),
+   line('Эквайринг после комиссии платформы','('+n(r.revenue)+' − '+n(platform)+') × '+n(d.bank)+'% ≈ '+rub(bank)),
+   line('Переменные расходы',rub(platform)+' + '+rub(bank)+' ≈ '+rub(r.variable)),
+   line('Чистый доход на руки','Выручка − постоянные расходы − переменные расходы.<br>'+rub(r.revenue)+' − '+rub(r.fixed)+' − '+rub(r.variable)+' ≈ '+rub(r.income)+'. Из-за округления цены вверх доход может немного превысить цель.'))+
+  group('Для покрытия расходов',
+   line('За одну сессию после комиссий',money(r.base)+' × '+n(r.keep)+' ≈ '+rub(r.contribution)),
+   line('Минимальное число сессий',minimum));
 }
 function refresh(){
  const output=$('summary') || $('result');
@@ -49,6 +96,7 @@ function refresh(){
   return;
  }
  const r=calculate();
+ if($('formulas')) $('formulas').innerHTML=explainCalculations(r,data);
  const price=money(r.base);
  output.innerHTML=
   '<h2 style="margin:12px 0">Рекомендуемая цена сессии</h2><div class="amount">'+price+'</div>'+
@@ -85,7 +133,14 @@ function render(){
  else content='<div id="summary" aria-live="polite"></div>';
  $('result').hidden=step===3;
  $('result').parentElement.style.gridTemplateColumns=step===3?'1fr':'';
- $('panel').innerHTML=content+'<div class="actions">'+(step===3?'<button id="print" class="primary">Печать / PDF</button><button data-step="0">Изменить расчёт</button>':'<button class="primary" data-step="'+(step+1)+'">'+(step===2?'Рассчитать':'Далее · '+titles[step+1])+'</button>')+'</div>';
+ if(step<2){
+  content+='<div class="actions"><button class="primary" data-step="'+(step+1)+'">Далее · '+titles[step+1]+'</button></div>';
+ }
+ if(step===3){
+  content+='<details class="breakdown"><summary>Как производились расчёты</summary><div id="formulas"></div></details>'+
+   '<div class="actions"><button id="print" class="primary">Печать / PDF</button><button data-step="0">Изменить расчёт</button></div>';
+ }
+ $('panel').innerHTML=content;
  document.querySelectorAll('[data-k]').forEach(el=>{const k=el.dataset.k;el.value=data[k];el.oninput=()=>{if(el.validity.valid){data[k]=typeof defaults[k]==='number'?Number(el.value):el.value;persist()}if(k==='mode')render();else refresh()}});
  document.querySelectorAll('[data-step]').forEach(el=>el.onclick=()=>go(Number(el.dataset.step)));
  if($('print'))$('print').onclick=()=>{if(valid())window.print()};
