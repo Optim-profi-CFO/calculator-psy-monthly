@@ -29,7 +29,22 @@ function calculate(){
  const contribution=base*keep-travel;
  const variable=sessions*(base*(1-keep)+travel);
  const minimum=fixed===0?0:Math.ceil(fixed/(share*contribution)-1e-10);
- return {goal,paid,prep,total,fixed,variable,minimum,floor,base,income:sessions*contribution-fixed};
+ const revenue=sessions*base;
+ return {goal,paid,prep,total,fixed,variable,minimum,floor,base,revenue,sessions,travel,keep,income:revenue-variable-fixed};
+}
+function explainMinimum(r){
+ const number=value=>value.toLocaleString('ru-RU',{maximumSignificantDigits:9});
+ const amount=r.floor.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const average=data.months===12
+  ? 'Число встреч в месяц — '+number(r.sessions)+'.'
+  : 'Среднее число встреч в месяц — '+data.count+' × '+number(data.months)+' ÷ 12 = '+number(r.sessions)+'.';
+ const travel=r.travel?' Прибавляем дорогу за одну встречу — '+number(r.travel)+' '+data.currency+'.':'';
+ const fees=r.keep<1?' После комиссий остаётся '+number(r.keep*100)+'% цены.':'';
+ const fixed=number(r.fixed)+' ÷ '+number(r.sessions);
+ const costs=r.travel?fixed+' + '+number(r.travel):fixed;
+ const formula=r.keep<1?'('+costs+') ÷ '+number(r.keep):costs;
+ return '<p>'+average+' Делим постоянные расходы на число встреч.'+travel+fees+'</p>'+
+  '<p>'+formula+' ≈ '+amount+' '+data.currency+'. Округляем вверх до '+money(Math.ceil(r.floor-1e-9))+', чтобы покрыть расходы.</p>';
 }
 function refresh(){
  const output=$('summary') || $('result');
@@ -39,13 +54,19 @@ function refresh(){
   return;
  }
  const r=calculate();
+ const minutes=new Intl.PluralRules('ru').select(data.duration);
+ const unit={one:'минуту',few:'минуты',many:'минут'}[minutes] || 'минут';
  output.innerHTML=
+  '<h2 style="margin:12px 0">Расчёт сессии</h2><div class="amount">'+money(r.base)+'</div>'+
+  '<p>за '+data.duration+' '+unit+'</p>'+
   row('Цена для достижения цели',money(Math.ceil(r.goal-1e-9)))+
-  row('Средний доход за месяц',money(r.income))+
+  row('Средний доход за месяц (выручка)',money(r.revenue))+
   row('Постоянные расходы в месяц',money(r.fixed))+
-  row('Переменные расходы',money(r.variable)+'/мес')+
+  row('Переменные расходы',money(r.variable))+
+  row('<strong>Чистый доход на руки</strong>',money(r.income))+
   row('Для покрытия годовых расходов',r.minimum+' сессий/мес в рабочие месяцы')+
-  row('Минимальная ставка (для покрытия расходов)',money(Math.ceil(r.floor-1e-9))+'/сессию');
+  row('Минимальная ставка (для покрытия расходов)',money(Math.ceil(r.floor-1e-9))+'/сессию')+
+  explainMinimum(r);
  if($('adjusted')){
   $('adjusted').textContent='Доход и переменные расходы рассчитаны по цене '+money(r.base)+' за встречу с учётом опыта, квалификации и формата.';
  }
