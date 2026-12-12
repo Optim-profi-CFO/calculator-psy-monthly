@@ -1,11 +1,11 @@
 const $ = id => document.getElementById(id);
-const defaults = {rent:12000,tax:4000,superHours:2,superRate:3000,peer:0,study:24000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:60,months:12,duration:50,prep:15,admin:12,income:120000,hour:1500,mode:'month',experience:1,quality:1,format:'online',currency:'₽',officePremium:5};
+const defaults = {rent:12000,tax:4000,superHours:2,superRate:3000,peer:0,study:24000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:60,months:12,duration:50,prep:15,admin:12,income:120000,hour:1500,mode:'month',experience:1,quality:1,format:'online',officePremium:5};
 let data={...defaults},step=0;
 const key='practice-monthly-v1';
 try{const saved=localStorage.getItem(key);if(saved){const previous=JSON.parse(saved);for(const k of Object.keys(defaults)){if(Object.hasOwn(previous,k))data[k]=previous[k]}if(typeof data.format==='number')data.format=data.format===1?'online':'office';$('save').checked=true}}catch{}
 function persist(){try{if($('save').checked)localStorage.setItem(key,JSON.stringify(data));else localStorage.removeItem(key)}catch{$('save').checked=false}}
 $('save').onchange=persist;
-const fmt=n=>Math.round(n).toLocaleString('ru-RU'), money=n=>fmt(n)+' '+data.currency;
+const fmt=n=>Math.round(n).toLocaleString('ru-RU'), money=n=>fmt(n)+' ₽';
 function field(k,title,min=0,max=100000000){return '<label>'+title+'<input required type="number" data-k="'+k+'" min="'+min+'" max="'+max+'" step="'+(['count','duration'].includes(k)?1:'any')+'"></label>'}
 function select(k,title,options){return '<label>'+title+'<select data-k="'+k+'">'+options.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label>'}
 const grid=(...fields)=>'<div class="fields">'+fields.join('')+'</div>';
@@ -67,13 +67,13 @@ function render(){
  const titles=['Расходы','Время','Доход','Результат'];
  $('steps').innerHTML=titles.map((s,i)=>'<button data-step="'+i+'" class="'+(i===step?'active':'')+'">'+s+'</button>').join('');
  let content;
- if(step===0)content='<h2>Расходы практики</h2>'+grid(select('currency','Валюта расчёта',['₽','₸','€','$','Br'].map(v=>[v,v])),field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'))+'<details><summary>Другие расходы и комиссии</summary>'+grid(...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога за очную сессию']].map(a=>field(...a)))+'</details>';
+ if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'))+'<h3>Другие расходы и комиссии</h3>'+grid(...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога за очную сессию']].map(a=>field(...a)));
  else if(step===1)content='<h2>Загрузка за рабочий месяц</h2>'+
  grid(field('count','Оплачиваемых встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
  field('duration','Длительность встречи, мин',1,1440),field('prep','Подготовка и заметки, мин на встречу'),field('admin','Администрирование, часов в месяц'))+
  '<p>Укажите обычный рабочий месяц с учётом отмен. Вычтите из года отпуск и другие перерывы. Можно ввести 10,5 месяца. Если вы уже усреднили загрузку за год, укажите 12.</p>'+
  '<p>Администрирование включает запись, переносы, продвижение и бухгалтерию. Подготовку к встречам калькулятор прибавит отдельно.</p><div id="hours"></div>';
- else if(step===2)content='<h2>Доход и формат</h2>'+grid(select('mode','Цель расчёта',[['month','Доход за месяц'],['hour','Доход за рабочий час']]),data.mode==='month'?field('income','Желаемый доход за календарный месяц'):field('hour','Желаемый доход за час'),select('experience','Опыт',[[.8,'До года · ×0,8'],[1,'1–3 года · ×1'],[1.2,'3–7 лет · ×1,2'],[1.4,'От 7 лет · ×1,4']]),select('quality','Дополнительная квалификация',[[1,'Без надбавки'],[1.1,'+10%'],[1.2,'+20%']]),format(),...(data.format==='office'?[field('officePremium','Надбавка за встречу в кабинете, %')]:[]))+'<p id="adjusted"></p>';
+ else if(step===2)content='<h2>Доход и формат</h2>'+grid(select('mode','Цель расчёта',[['month','Доход за месяц'],['hour','Доход за рабочий час']]),data.mode==='month'?field('income','Желаемый доход в месяц'):field('hour','Желаемый доход за час'),select('experience','Опыт',[[.8,'До года · ×0,8'],[1,'1–3 года · ×1'],[1.2,'3–7 лет · ×1,2'],[1.4,'От 7 лет · ×1,4']]),select('quality','Дополнительная квалификация',[[1,'Без надбавки'],[1.1,'+10%'],[1.2,'+20%']]),format(),...(data.format==='office'?[field('officePremium','Надбавка за встречу в кабинете, %')]:[]))+'<p id="adjusted"></p>';
  else content='<div id="summary" aria-live="polite"></div>';
  $('result').hidden=step===3;
  $('result').parentElement.style.gridTemplateColumns=step===3?'1fr':'';
