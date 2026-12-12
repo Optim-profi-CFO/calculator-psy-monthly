@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const defaults = {rent:20000,tax:4000,superHours:2,superRate:3000,peer:0,study:100000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:40,months:12,duration:50,prep:30,admin:12,income:120000,hour:1500,mode:'month'};
+const defaults = {rent:20000,tax:4000,superHours:2,superRate:3000,peer:0,study:100000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,count:40,months:12,duration:50,prep:30,admin:12,income:120000,hour:1500,mode:'month'};
 let data={...defaults},step=0;
 const key='practice-monthly-v1';
 try {
@@ -9,7 +9,6 @@ try {
   for(const k of Object.keys(defaults)){
    if(Object.hasOwn(previous,k)) data[k]=previous[k];
   }
-  if(previous.format==='online') data.travel=0;
   if(!Object.hasOwn(previous,'duration') && previous.paidHours>0){
    data.duration=Number((previous.paidHours*60/data.count).toFixed(6));
   }
@@ -32,11 +31,11 @@ function calculate(){
  const total=paid+prep+d.admin;
  const learning=d.superHours*d.superRate+d.study/12+d.peer,fixed=learning+d.rent+d.tax+d.ads+d.subs+d.net+d.other;
  const targetIncome=d.mode==='month'?d.income:d.hour*total*share;
- const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.travel;
+ const keep=(1-d.fee/100)*(1-d.bank/100);
  const netPerSession=(fixed+targetIncome)/sessions;
- const base=Math.ceil((netPerSession+travel)/keep-1e-9);
- const contribution=base*keep-travel;
- const variable=sessions*(base*(1-keep)+travel);
+ const base=Math.ceil(netPerSession/keep-1e-9);
+ const contribution=base*keep;
+ const variable=sessions*base*(1-keep);
  const minimum=fixed===0?0:Math.ceil(fixed/(share*contribution)-1e-10);
  const revenue=sessions*base;
  return {paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
@@ -74,7 +73,7 @@ function render(){
  const titles=['Расходы','Время','Доход','Результат'];
  $('steps').innerHTML=titles.map((s,i)=>'<button data-step="'+i+'" class="'+(i===step?'active':'')+'">'+s+'</button>').join('');
  let content;
- if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'),...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога на одну сессию, ₽']].map(a=>field(...a)));
+ if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'),...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочие постоянные расходы в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99]].map(a=>field(...a)));
  else if(step===1)content='<h2>Загрузка за рабочий месяц</h2>'+
  grid(field('count','Количество встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
  field('prep','Подготовка и заметки, мин на встречу'),field('admin','Администрирование, часов в месяц'),
