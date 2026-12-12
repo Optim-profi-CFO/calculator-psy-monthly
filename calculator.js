@@ -26,7 +26,7 @@ const format=()=>select('format','Формат',[['online','Онлайн'],['off
 function calculate(){
  const d=data;
  const share=d.months/12;
- const sessions=d.count*share;
+ const plannedSessions=d.count*share;
  const paid=d.paidHours;
  const prep=d.count*d.prep/60;
  const total=paid+prep+d.admin;
@@ -34,15 +34,17 @@ function calculate(){
  const targetIncome=d.mode==='month'?d.income:d.hour*total*share;
  const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.format==='office'?d.travel:0;
  const formatFactor=d.format==='office'?1+d.officePremium/100:1;
- const floor=(fixed/sessions+travel)/keep;
- const goal=((fixed+targetIncome)/sessions+travel)/keep;
- const adjusted=((fixed+targetIncome)/sessions*d.experience*d.quality*formatFactor+travel)/keep;
- const base=Math.ceil(Math.max(floor,adjusted)-1e-9);
- const contribution=base*keep-travel;
+ const factor=d.experience*d.quality*formatFactor;
+ const adjusted=(fixed+targetIncome)*factor/plannedSessions;
+ const netPerSession=d.mode==='month'?adjusted:Math.max(fixed/plannedSessions,adjusted);
+ const base=(netPerSession+travel)/keep;
+ // A monthly target allows the average workload to vary with the price.
+ const sessions=d.mode==='month'?plannedSessions/factor:plannedSessions;
+ const contribution=netPerSession;
  const variable=sessions*(base*(1-keep)+travel);
  const minimum=fixed===0?0:Math.ceil(fixed/(share*contribution)-1e-10);
  const revenue=sessions*base;
- return {goal,paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
+ return {meetings:sessions/share,paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
 }
 function refresh(){
  const output=$('summary') || $('result');
@@ -52,16 +54,21 @@ function refresh(){
   return;
  }
  const r=calculate();
+ const price=r.base.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+ const workload=r.meetings.toLocaleString('ru-RU',{maximumFractionDigits:3});
+ const plan=data.mode==='month'?'<p>Для желаемого дохода в среднем нужно '+workload+' сессий за рабочий месяц.</p>':'';
  output.innerHTML=
-  '<h2 style="margin:12px 0">Рекомендуемая цена сессии</h2><div class="amount">'+money(r.base)+'</div>'+
-  row('Цена для достижения цели',money(Math.ceil(r.goal-1e-9)))+
+  '<h2 style="margin:12px 0">Рекомендуемая цена сессии</h2><div class="amount">'+price+'</div>'+
+  row('Цена для достижения цели',price)+plan+
   row('Выручка в месяц',money(r.revenue))+
   row('Постоянные расходы в месяц',money(r.fixed))+
   row('Переменные расходы',money(r.variable))+
   row('<strong>Чистый доход на руки</strong>',money(r.income))+
   row('Для покрытия годовых расходов',r.minimum+' сессий/мес в рабочие месяцы');
  if($('adjusted')){
-  $('adjusted').textContent='Доход и переменные расходы рассчитаны по цене '+money(r.base)+' за встречу с учётом опыта, квалификации и формата.';
+  $('adjusted').textContent=data.mode==='month'
+   ? 'Базовая загрузка — '+data.count+' сессий в рабочий месяц. Для расчёта загрузки под выбранный доход делим её на коэффициенты опыта, квалификации и формата. Чем выше цена, тем меньше встреч нужно.'
+   : 'При почасовой оплате расчёт ведётся по введённой загрузке с учётом опыта, квалификации и формата.';
  }
  if($('hours')){
   const hours=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ч';
@@ -76,9 +83,9 @@ function render(){
  const titles=['Расходы','Время','Доход','Результат'];
  $('steps').innerHTML=titles.map((s,i)=>'<button data-step="'+i+'" class="'+(i===step?'active':'')+'">'+s+'</button>').join('');
  let content;
- if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'))+'<h3>Другие расходы и комиссии</h3>'+grid(...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога за очную сессию']].map(a=>field(...a)));
+ if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'),...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога за очную сессию']].map(a=>field(...a)));
  else if(step===1)content='<h2>Загрузка за рабочий месяц</h2>'+
- grid(field('count','Оплачиваемых встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
+ grid(field('count','Базовая загрузка, встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
  field('prep','Подготовка и заметки, мин на встречу'),field('admin','Администрирование, часов в месяц'),
  field('paidHours','Всего часов консультаций в рабочем месяце',0.01,744))+
  '<p>Рабочих месяцев в году - с учётом отпусков и других перерывов</p>'+
