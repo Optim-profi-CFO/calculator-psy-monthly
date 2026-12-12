@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const defaults = {rent:20000,tax:4000,superHours:2,superRate:3000,peer:0,study:24000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:60,months:12,duration:50,prep:15,admin:12,income:120000,hour:1500,mode:'month',format:'online'};
+const defaults = {rent:20000,tax:4000,superHours:2,superRate:3000,peer:0,study:100000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:40,months:12,duration:50,prep:30,admin:12,income:120000,hour:1500,mode:'month'};
 let data={...defaults},step=0;
 const key='practice-monthly-v1';
 try {
@@ -9,6 +9,7 @@ try {
   for(const k of Object.keys(defaults)){
    if(Object.hasOwn(previous,k)) data[k]=previous[k];
   }
+  if(previous.format==='online') data.travel=0;
   if(!Object.hasOwn(previous,'duration') && previous.paidHours>0){
    data.duration=Number((previous.paidHours*60/data.count).toFixed(6));
   }
@@ -22,7 +23,6 @@ function field(k,title,min=0,max=100000000){return '<label>'+title+'<input requi
 function select(k,title,options){return '<label>'+title+'<select data-k="'+k+'">'+options.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label>'}
 const grid=(...fields)=>'<div class="fields">'+fields.join('')+'</div>';
 const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
-const format=()=>select('format','Формат',[['online','Онлайн'],['office','В кабинете']]);
 function calculate(){
  const d=data;
  const share=d.months/12;
@@ -32,7 +32,7 @@ function calculate(){
  const total=paid+prep+d.admin;
  const learning=d.superHours*d.superRate+d.study/12+d.peer,fixed=learning+d.rent+d.tax+d.ads+d.subs+d.net+d.other;
  const targetIncome=d.mode==='month'?d.income:d.hour*total*share;
- const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.format==='office'?d.travel:0;
+ const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.travel;
  const netPerSession=(fixed+targetIncome)/sessions;
  const base=Math.ceil((netPerSession+travel)/keep-1e-9);
  const contribution=base*keep-travel;
@@ -74,7 +74,7 @@ function render(){
  const titles=['Расходы','Время','Доход','Результат'];
  $('steps').innerHTML=titles.map((s,i)=>'<button data-step="'+i+'" class="'+(i===step?'active':'')+'">'+s+'</button>').join('');
  let content;
- if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'),...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога за очную сессию']].map(a=>field(...a)));
+ if(step===0)content='<h2>Расходы практики</h2>'+grid(field('rent','Аренда в месяц'),field('tax','Налоги и бухгалтерия в месяц'),field('superHours','Супервизия, часов в месяц'),field('superRate','Ставка супервизора за час'),...[['peer','Интервизии в месяц'],['study','Обучение за год'],['ads','Продвижение в месяц'],['subs','Подписки в месяц'],['net','Связь в месяц'],['other','Прочее в месяц'],['fee','Комиссия платформы, %',0,99.99],['bank','Эквайринг, %',0,99.99],['travel','Дорога на одну сессию, ₽']].map(a=>field(...a)));
  else if(step===1)content='<h2>Загрузка за рабочий месяц</h2>'+
  grid(field('count','Количество встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
  field('prep','Подготовка и заметки, мин на встречу'),field('admin','Администрирование, часов в месяц'),
@@ -82,7 +82,7 @@ function render(){
  '<label>Всего часов консультаций в рабочем месяце<input id="paidHours" readonly></label>')+
  '<p>Рабочих месяцев в году - с учётом отпусков и других перерывов</p>'+
  '<p>Администрирование включает запись, переносы, продвижение и бухгалтерию. Подготовку к встречам калькулятор прибавит отдельно.</p><div id="hours"></div>';
- else if(step===2)content='<h2>Доход и формат</h2>'+grid(select('mode','Цель расчёта',[['month','Доход за месяц'],['hour','Доход за рабочий час']]),data.mode==='month'?field('income','Желаемый доход в месяц'):field('hour','Желаемый доход за час'),format());
+ else if(step===2)content='<h2>Доход</h2>'+grid(select('mode','Цель расчёта',[['month','Доход за месяц'],['hour','Доход за рабочий час']]),data.mode==='month'?field('income','Желаемый доход в месяц'):field('hour','Желаемый доход за час'));
  else content='<div id="summary" aria-live="polite"></div>';
  $('result').hidden=step===3;
  $('result').parentElement.style.gridTemplateColumns=step===3?'1fr':'';
