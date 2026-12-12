@@ -42,8 +42,9 @@ function calculate(){
   sessions,targetIncome,keep,netPerSession,contribution};
 }
 function explainCalculations(r,d){
- const n=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:6});
- const rub=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
+ const decimal=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const n=value=>Math.abs(value-Math.round(value))<1e-9?fmt(value):decimal.format(value);
+ const rub=value=>n(value)+' ₽';
  const line=(title,formula)=>'<p><strong>'+title+'</strong><br>'+formula+'</p>';
  const group=(title,...items)=>'<section><h3>'+title+'</h3>'+items.join('')+'</section>';
  const unpaid=r.prep+d.admin;
@@ -59,14 +60,13 @@ function explainCalculations(r,d){
   : 'Годовые постоянные расходы делим на число рабочих месяцев и сумму после комиссий за одну встречу.<br>'+
     rub(r.fixed*12)+' ÷ '+n(d.months)+' ÷ '+n(r.contribution)+' ≈ '+n(r.fixed*12/d.months/r.contribution)+
     '. Округляем вверх до целого числа встреч в рабочем месяце — '+r.minimum+'.';
- return '<p>Загрузка показана за рабочий месяц. Выручка, расходы и доход усреднены за 12 месяцев, включая перерывы. Промежуточные значения в пояснениях округлены для чтения.</p>'+
-  group('Встречи и рабочее время',
+ return group('Встречи и рабочее время',
    line('Количество сессий',n(d.count)+' в рабочий месяц × '+n(d.months)+' мес. = '+n(d.count*d.months)+' за год. В среднем за календарный месяц — '+n(d.count*d.months)+' ÷ 12 ≈ '+n(r.sessions)+'.'),
    line('Часы консультаций',n(d.count)+' × '+n(d.duration)+' мин ÷ 60 ≈ '+n(r.paid)+' ч'),
    line('Подготовка и заметки',n(d.count)+' × '+n(d.prep)+' мин ÷ 60 ≈ '+n(r.prep)+' ч'),
    line('Неоплачиваемая работа',n(r.prep)+' ч подготовки + '+n(d.admin)+' ч администрирования ≈ '+n(unpaid)+' ч'),
    line('Всего за рабочий месяц',n(r.paid)+' + '+n(unpaid)+' ≈ '+n(r.total)+' ч'),
-   line('Доля неоплачиваемой работы',n(unpaid)+' ÷ '+n(r.total)+' × 100 ≈ '+fmt(unpaid/r.total*100)+'%'))+
+   line('Доля неоплачиваемой работы',n(unpaid)+' ÷ '+n(r.total)+' × 100 ≈ '+n(unpaid/r.total*100)+'%'))+
   group('Постоянные расходы в месяц',
    line('Супервизия',n(d.superHours)+' ч × '+rub(d.superRate)+' = '+rub(supervision)),
    line('Обучение',rub(d.study)+' за год ÷ 12 ≈ '+rub(training)),
@@ -76,7 +76,7 @@ function explainCalculations(r,d){
    line('Желаемый доход',goal),
    line('Сколько нужно получить за встречу после комиссий','(Постоянные расходы + желаемый доход) ÷ среднее число встреч в месяц.<br>('+n(r.fixed)+' + '+n(r.targetIncome)+') ÷ '+n(r.sessions)+' ≈ '+rub(r.netPerSession)),
    line('Доля выручки после комиссий','(1 − '+n(d.fee)+' / 100) × (1 − '+n(d.bank)+' / 100) = '+n(r.keep*100)+'%'),
-   line('Цена для достижения цели',n(r.netPerSession)+' ÷ '+n(r.keep)+' ≈ '+rub(r.netPerSession/r.keep)+'. Округляем вверх до целого рубля и используем эту цену в расчётах — '+money(r.base)+'.'))+
+   line('Цена для достижения цели',n(r.netPerSession)+' ÷ '+n(r.keep*100)+'% ≈ '+rub(r.netPerSession/r.keep)+'. Округляем вверх до целого рубля и используем эту цену в расчётах — '+money(r.base)+'.'))+
   group('Выручка и чистый доход',
    line('Выручка в месяц',money(r.base)+' × '+n(r.sessions)+' ≈ '+rub(r.revenue)),
    line('Комиссия платформы',rub(r.revenue)+' × '+n(d.fee)+'% ≈ '+rub(platform)),
@@ -84,7 +84,7 @@ function explainCalculations(r,d){
    line('Переменные расходы',rub(platform)+' + '+rub(bank)+' ≈ '+rub(r.variable)),
    line('Чистый доход на руки','Выручка − постоянные расходы − переменные расходы.<br>'+rub(r.revenue)+' − '+rub(r.fixed)+' − '+rub(r.variable)+' ≈ '+rub(r.income)+'. Из-за округления цены вверх доход может немного превысить цель.'))+
   group('Для покрытия расходов',
-   line('За одну сессию после комиссий',money(r.base)+' × '+n(r.keep)+' ≈ '+rub(r.contribution)),
+   line('За одну сессию после комиссий',money(r.base)+' × '+n(r.keep*100)+'% ≈ '+rub(r.contribution)),
    line('Минимальное число сессий',minimum));
 }
 function refresh(){
