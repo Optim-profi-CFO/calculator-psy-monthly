@@ -35,16 +35,17 @@ function calculate(){
  const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.format==='office'?d.travel:0;
  const formatFactor=d.format==='office'?1+d.officePremium/100:1;
  const factor=d.experience*d.quality*formatFactor;
- const adjusted=(fixed+targetIncome)*factor/plannedSessions;
- const netPerSession=d.mode==='month'?adjusted:Math.max(fixed/plannedSessions,adjusted);
- const base=(netPerSession+travel)/keep;
- // A monthly target allows the average workload to vary with the price.
- const sessions=d.mode==='month'?plannedSessions/factor:plannedSessions;
- const contribution=netPerSession;
+ const meetings=d.mode==='month'?Math.ceil(d.count/factor-1e-10):d.count;
+ const sessions=meetings*share;
+ const netPerSession=d.mode==='month'
+  ? (fixed+targetIncome)/sessions
+  : Math.max(fixed,(fixed+targetIncome)*factor)/plannedSessions;
+ const base=Math.ceil((netPerSession+travel)/keep-1e-9);
+ const contribution=base*keep-travel;
  const variable=sessions*(base*(1-keep)+travel);
  const minimum=fixed===0?0:Math.ceil(fixed/(share*contribution)-1e-10);
  const revenue=sessions*base;
- return {meetings:sessions/share,paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
+ return {meetings,paid,prep,total,fixed,variable,minimum,base,revenue,income:revenue-variable-fixed};
 }
 function refresh(){
  const output=$('summary') || $('result');
@@ -54,20 +55,18 @@ function refresh(){
   return;
  }
  const r=calculate();
- const price=r.base.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
- const workload=r.meetings.toLocaleString('ru-RU',{maximumFractionDigits:3});
- const plan=data.mode==='month'?'<p>Для желаемого дохода в среднем нужно '+workload+' сессий за рабочий месяц.</p>':'';
+ const price=money(r.base);
  output.innerHTML=
   '<h2 style="margin:12px 0">Рекомендуемая цена сессии</h2><div class="amount">'+price+'</div>'+
-  row('Цена для достижения цели',price)+plan+
+  row('Цена для достижения цели',price)+
   row('Выручка в месяц',money(r.revenue))+
   row('Постоянные расходы в месяц',money(r.fixed))+
   row('Переменные расходы',money(r.variable))+
   row('<strong>Чистый доход на руки</strong>',money(r.income))+
-  row('Для покрытия годовых расходов',r.minimum+' сессий/мес в рабочие месяцы');
+  row('Для покрытия расходов',r.minimum+' сессий/мес в рабочие месяцы');
  if($('adjusted')){
   $('adjusted').textContent=data.mode==='month'
-   ? 'Базовая загрузка — '+data.count+' сессий в рабочий месяц. Для расчёта загрузки под выбранный доход делим её на коэффициенты опыта, квалификации и формата. Чем выше цена, тем меньше встреч нужно.'
+   ? 'Базовую загрузку делим на коэффициенты опыта, квалификации и формата. Число встреч и цену сессии округляем вверх.'
    : 'При почасовой оплате расчёт ведётся по введённой загрузке с учётом опыта, квалификации и формата.';
  }
  if($('hours')){
