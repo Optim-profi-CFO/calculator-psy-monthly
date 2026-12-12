@@ -84,7 +84,7 @@ function explainCalculations(r,d){
    line('Переменные расходы',rub(platform)+' + '+rub(bank)+' ≈ '+rub(r.variable)),
    line('Чистый доход на руки','Выручка − постоянные расходы − переменные расходы.<br>'+rub(r.revenue)+' − '+rub(r.fixed)+' − '+rub(r.variable)+' ≈ '+rub(r.income)+'. Из-за округления цены вверх доход может немного превысить цель.'))+
   group('Для покрытия расходов',
-   line('За одну сессию после комиссий',money(r.base)+' × '+n(r.keep*100)+'% ≈ '+rub(r.contribution)),
+   line('Сумма, остающаяся от одной сессии после вычета переменных расходов',money(r.base)+' − '+rub(r.variable/r.sessions)+' ≈ '+rub(r.contribution)),
    line('Минимальное число сессий',minimum));
 }
 function refresh(){
