@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const defaults = {rent:12000,tax:4000,superHours:2,superRate:3000,peer:0,study:24000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:60,months:12,paidHours:50,prep:15,admin:12,income:120000,hour:1500,mode:'month',experience:1,quality:1,format:'online',officePremium:5};
+const defaults = {rent:20000,tax:4000,superHours:2,superRate:3000,peer:0,study:24000,ads:0,subs:1000,net:800,other:0,fee:0,bank:2,travel:0,count:60,months:12,duration:50,prep:15,admin:12,income:120000,hour:1500,mode:'month',experience:1,quality:1,format:'online',officePremium:5};
 let data={...defaults},step=0;
 const key='practice-monthly-v1';
 try {
@@ -9,8 +9,8 @@ try {
   for(const k of Object.keys(defaults)){
    if(Object.hasOwn(previous,k)) data[k]=previous[k];
   }
-  if(!Object.hasOwn(previous,'paidHours') && previous.duration>0){
-   data.paidHours=Number((data.count*previous.duration/60).toFixed(6));
+  if(!Object.hasOwn(previous,'duration') && previous.paidHours>0){
+   data.duration=Number((previous.paidHours*60/data.count).toFixed(6));
   }
   $('save').checked=true;
  }
@@ -26,20 +26,17 @@ const format=()=>select('format','Формат',[['online','Онлайн'],['off
 function calculate(){
  const d=data;
  const share=d.months/12;
- const plannedSessions=d.count*share;
- const paid=d.paidHours;
- const prep=d.count*d.prep/60;
+ const formatFactor=d.format==='office'?1+d.officePremium/100:1;
+ const factor=d.experience*d.quality*formatFactor;
+ const meetings=Math.max(1,Math.ceil(d.count/factor-1e-10));
+ const sessions=meetings*share;
+ const paid=meetings*d.duration/60;
+ const prep=meetings*d.prep/60;
  const total=paid+prep+d.admin;
  const learning=d.superHours*d.superRate+d.study/12+d.peer,fixed=learning+d.rent+d.tax+d.ads+d.subs+d.net+d.other;
  const targetIncome=d.mode==='month'?d.income:d.hour*total*share;
  const keep=(1-d.fee/100)*(1-d.bank/100),travel=d.format==='office'?d.travel:0;
- const formatFactor=d.format==='office'?1+d.officePremium/100:1;
- const factor=d.experience*d.quality*formatFactor;
- const meetings=d.mode==='month'?Math.ceil(d.count/factor-1e-10):d.count;
- const sessions=meetings*share;
- const netPerSession=d.mode==='month'
-  ? (fixed+targetIncome)/sessions
-  : Math.max(fixed,(fixed+targetIncome)*factor)/plannedSessions;
+ const netPerSession=(fixed+targetIncome)/sessions;
  const base=Math.ceil((netPerSession+travel)/keep-1e-9);
  const contribution=base*keep-travel;
  const variable=sessions*(base*(1-keep)+travel);
@@ -52,6 +49,8 @@ function refresh(){
  if($('panel').querySelector('input:invalid')){
   output.textContent='Проверьте выделенное поле, чтобы увидеть расчёт.';
   if($('adjusted')) $('adjusted').textContent='';
+  if($('paidHours')) $('paidHours').value='';
+  if($('hours')) $('hours').textContent='';
   return;
  }
  const r=calculate();
@@ -59,21 +58,21 @@ function refresh(){
  output.innerHTML=
   '<h2 style="margin:12px 0">Рекомендуемая цена сессии</h2><div class="amount">'+price+'</div>'+
   row('Цена для достижения цели',price)+
+  row('Количество сессий в месяц',fmt(r.meetings))+
   row('Выручка в месяц',money(r.revenue))+
   row('Постоянные расходы в месяц',money(r.fixed))+
   row('Переменные расходы',money(r.variable))+
   row('<strong>Чистый доход на руки</strong>',money(r.income))+
   row('Для покрытия расходов',r.minimum+' сессий/мес в рабочие месяцы');
  if($('adjusted')){
-  $('adjusted').textContent=data.mode==='month'
-   ? 'Базовую загрузку делим на коэффициенты опыта, квалификации и формата. Число встреч и цену сессии округляем вверх.'
-   : 'При почасовой оплате расчёт ведётся по введённой загрузке с учётом опыта, квалификации и формата.';
+  $('adjusted').textContent='Базовую загрузку делим на коэффициенты опыта, квалификации и формата. Получаем '+r.meetings+' сессий за рабочий месяц после округления вверх. Цена покрывает расходы и выбранную цель.';
  }
  if($('hours')){
   const hours=value=>value.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ч';
-  $('hours').innerHTML=row('Консультации',hours(r.paid))+row('Неоплачиваемая работа',hours(r.prep+data.admin))+
+  $('paidHours').value=r.paid.toLocaleString('ru-RU',{maximumFractionDigits:2});
+  $('hours').innerHTML=row('Часы консультаций с учётом коэффициентов',r.meetings+' × '+data.duration.toLocaleString('ru-RU')+' мин ÷ 60 ≈ '+hours(r.paid))+row('Неоплачиваемая работа',hours(r.prep+data.admin))+
    row('Всего за рабочий месяц',hours(r.total))+row('Доля неоплачиваемого времени',fmt(100*(1-r.paid/r.total))+'%')+
-   row('Встреч за год',(data.count*data.months).toLocaleString('ru-RU'));
+   row('Встреч за год',(r.meetings*data.months).toLocaleString('ru-RU'));
  }
 }
 function valid(){const input=$('panel').querySelector('input:invalid');if(input)input.reportValidity();return !input}
@@ -86,7 +85,8 @@ function render(){
  else if(step===1)content='<h2>Загрузка за рабочий месяц</h2>'+
  grid(field('count','Базовая загрузка, встреч в месяц',1,10000),field('months','Рабочих месяцев в году',0.01,12),
  field('prep','Подготовка и заметки, мин на встречу'),field('admin','Администрирование, часов в месяц'),
- field('paidHours','Всего часов консультаций в рабочем месяце',0.01,744))+
+ field('duration','Продолжительность одной сессии, мин',0.001,1440),
+ '<label>Всего часов консультаций в рабочем месяце<input id="paidHours" readonly></label>')+
  '<p>Рабочих месяцев в году - с учётом отпусков и других перерывов</p>'+
  '<p>Администрирование включает запись, переносы, продвижение и бухгалтерию. Подготовку к встречам калькулятор прибавит отдельно.</p><div id="hours"></div>';
  else if(step===2)content='<h2>Доход и формат</h2>'+grid(select('mode','Цель расчёта',[['month','Доход за месяц'],['hour','Доход за рабочий час']]),data.mode==='month'?field('income','Желаемый доход в месяц'):field('hour','Желаемый доход за час'),select('experience','Опыт',[[.8,'До года · ×0,8'],[1,'1–3 года · ×1'],[1.2,'3–7 лет · ×1,2'],[1.4,'От 7 лет · ×1,4']]),select('quality','Дополнительная квалификация',[[1,'Без надбавки'],[1.1,'+10%'],[1.2,'+20%']]),format(),...(data.format==='office'?[field('officePremium','Надбавка за встречу в кабинете, %')]:[]))+'<p id="adjusted"></p>';
